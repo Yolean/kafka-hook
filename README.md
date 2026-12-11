@@ -60,6 +60,50 @@ Not supported:
  - `sync` query parameter (kafka-hook is always sync=true)
  - `key` query parameter
 
+## Producer configuration
+
+The producer is configured under `outgoing.hook.`, or by env as Quarkus maps it:
+`OUTGOING_HOOK_BOOTSTRAP_SERVERS`, `OUTGOING_HOOK_TOPIC` and so on.
+`acks=all` and `enable.idempotence=true` are set in `application.properties`.
+
+Without security properties the producer connects with `PLAINTEXT`.
+For a cluster that requires SASL, with or without TLS, these are passed to the producer when set:
+
+| Property | Env |
+|---|---|
+| `security.protocol` | `OUTGOING_HOOK_SECURITY_PROTOCOL` |
+| `sasl.mechanism` | `OUTGOING_HOOK_SASL_MECHANISM` |
+| `sasl.jaas.config` | `OUTGOING_HOOK_SASL_JAAS_CONFIG` |
+| `ssl.truststore.type` | `OUTGOING_HOOK_SSL_TRUSTSTORE_TYPE` |
+| `ssl.truststore.certificates` | `OUTGOING_HOOK_SSL_TRUSTSTORE_CERTIFICATES` |
+| `ssl.truststore.location` | `OUTGOING_HOOK_SSL_TRUSTSTORE_LOCATION` |
+
+For example, with a Secret `kafka-client` that has the keys `bootstrap`, `topic`, `username`,
+`password`, `mechanism`, `securityProtocol` and, where the cluster has TLS, `ca.crt`:
+
+```yaml
+env:
+- name: OUTGOING_HOOK_BOOTSTRAP_SERVERS
+  valueFrom: {secretKeyRef: {name: kafka-client, key: bootstrap}}
+- name: OUTGOING_HOOK_TOPIC
+  valueFrom: {secretKeyRef: {name: kafka-client, key: topic}}
+- name: OUTGOING_HOOK_SECURITY_PROTOCOL
+  valueFrom: {secretKeyRef: {name: kafka-client, key: securityProtocol}}
+- name: OUTGOING_HOOK_SASL_MECHANISM
+  valueFrom: {secretKeyRef: {name: kafka-client, key: mechanism}}
+- name: KAFKA_USERNAME
+  valueFrom: {secretKeyRef: {name: kafka-client, key: username}}
+- name: KAFKA_PASSWORD
+  valueFrom: {secretKeyRef: {name: kafka-client, key: password}}
+- name: OUTGOING_HOOK_SASL_JAAS_CONFIG
+  value: org.apache.kafka.common.security.scram.ScramLoginModule required username="$(KAFKA_USERNAME)" password="$(KAFKA_PASSWORD)";
+- name: OUTGOING_HOOK_SSL_TRUSTSTORE_TYPE
+  value: PEM
+# Unset when the Secret has no CA, as with SASL_PLAINTEXT
+- name: OUTGOING_HOOK_SSL_TRUSTSTORE_CERTIFICATES
+  valueFrom: {secretKeyRef: {name: kafka-client, key: ca.crt, optional: true}}
+```
+
 ## Builds
 
 JVM:
