@@ -127,6 +127,15 @@ public class SaslSslKafkaResource implements QuarkusTestResourceLifecycleManager
   public Map<String, String> start() {
     broker = new Broker();
     broker.start();
+    try {
+      return setUp();
+    } catch (RuntimeException e) {
+      broker.stop();
+      throw e;
+    }
+  }
+
+  private Map<String, String> setUp() {
     broker.admin("kafka-topics.sh", "--create", "--topic", TOPIC, "--partitions", "1");
     broker.admin("kafka-configs.sh", "--alter",
         "--add-config", "SCRAM-SHA-512=[iterations=8192,password=" + PASSWORD + "]",
