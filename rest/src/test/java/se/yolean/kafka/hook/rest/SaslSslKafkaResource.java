@@ -108,10 +108,14 @@ public class SaslSslKafkaResource implements QuarkusTestResourceLifecycleManager
       try {
         ExecResult result = execInContainer(command);
         if (result.getExitCode() != 0) {
-          throw new IllegalStateException(tool + " exited " + result.getExitCode() + ": " + result.getStderr());
+          throw new IllegalStateException(tool + " exited " + result.getExitCode()
+              + ", stdout: " + result.getStdout() + ", stderr: " + result.getStderr());
         }
-      } catch (java.io.IOException | InterruptedException e) {
+      } catch (java.io.IOException e) {
         throw new IllegalStateException(tool + " failed", e);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(tool + " interrupted", e);
       }
     }
 
