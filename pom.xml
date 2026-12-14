@@ -32,6 +32,7 @@
     <quarkus.platform.version>3.14.4</quarkus.platform.version>
     <skipITs>true</skipITs>
     <surefire-plugin.version>3.3.1</surefire-plugin.version>
+    <enforcer-plugin.version>3.5.0</enforcer-plugin.version>
     <!-- versions not managed through quarkus extensions -->
     <hamcrest.version>2.2</hamcrest.version>
     <cloudevents.version>4.0.1</cloudevents.version>
@@ -51,6 +52,28 @@
 
   <build>
     <plugins>
+      <plugin>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>${enforcer-plugin.version}</version>
+        <executions>
+          <execution>
+            <id>enforce-java-version</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <!-- kafka-clients 3.7, from the Quarkus 3.14 BOM, fails SASL authentication
+                     (SCRAM included) on JDK 24 and later, where Subject.getSubject throws
+                     UnsupportedOperationException. The lower bound is the compiler release. -->
+                <requireJavaVersion>
+                  <version>[17,24)</version>
+                </requireJavaVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>${quarkus.platform.group-id}</groupId>
         <artifactId>quarkus-maven-plugin</artifactId>
